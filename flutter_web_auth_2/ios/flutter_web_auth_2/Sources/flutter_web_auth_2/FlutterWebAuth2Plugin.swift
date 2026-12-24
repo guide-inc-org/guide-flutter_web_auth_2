@@ -15,6 +15,20 @@ public class FlutterWebAuth2Plugin: NSObject, FlutterPlugin {
     var currentSession: Any?
 
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        if call.method == "authenticate" {
+            // The browser of a previous session may still be animating its dismissal
+            // (e.g. a logout that finished by callback, immediately followed by a login).
+            // Starting now would pick that browser as the presentation context and fail
+            // with ACQUIRE_ROOT_VIEW_CONTROLLER_FAILED, so wait until it is gone.
+            waitForDismiss {
+                self.handleMethodCall(call, result: result)
+            }
+            return
+        }
+        handleMethodCall(call, result: result)
+    }
+
+    private func handleMethodCall(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         if call.method == "authenticate",
            let arguments = call.arguments as? [String: AnyObject],
            let urlString = arguments["url"] as? String,
